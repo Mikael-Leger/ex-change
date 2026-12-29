@@ -12,6 +12,9 @@ import { convertAmount, formatMoney, formatRate } from "../../utils/format";
 
 import "./convert.scss";
 
+// The Flask route by default (Vercel, local dev); a protected call on Pertoma: /_pertoma/api/rates
+const RATES_URL = import.meta.env.VITE_RATES_URL || "/rates";
+
 type PickerMode = "from" | "to" | "markets";
 
 const DEFAULTS = { from: "USD", to: "EUR", amount: "1" };
@@ -48,9 +51,14 @@ export default function Convert() {
 
     // Load live rates once; drop any saved code the API no longer provides.
     useEffect(() => {
-        fetch("/rates", { headers: { "Content-Type": "application/json" } })
-            .then((r) => r.json())
-            .then((json: Record<string, number>) => {
+        fetch(RATES_URL, { headers: { "Content-Type": "application/json" } })
+            .then((r) => {
+                if (!r.ok) throw new Error(`rates: ${r.status}`);
+                return r.json();
+            })
+            .then((body) => {
+                // The Flask route returns the rates alone, the API itself wraps them in "data".
+                const json: Record<string, number> = body?.data ?? body;
                 if (!json || typeof json !== "object" || Object.keys(json).length === 0) {
                     throw new Error("empty rates");
                 }
@@ -134,8 +142,7 @@ export default function Convert() {
         return (
             <div className="card converter converter--state">
                 <p className="converter__error">
-                    Couldn't load live rates. Make sure the backend is running and
-                    <code> API_URL</code> and <code>API_KEY</code> are configured.
+                    Couldn't load live rates. Please try again in a moment.
                 </p>
             </div>
         );

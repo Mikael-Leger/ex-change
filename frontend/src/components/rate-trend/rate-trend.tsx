@@ -2,17 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { HiArrowTrendingUp, HiArrowTrendingDown } from "react-icons/hi2";
 
 import { formatRate } from "../../utils/format";
+import { fetchHistory, type Point } from "../../utils/history";
 
 import "./rate-trend.scss";
 
 interface RateTrendProps {
     from: string;
     to: string;
-}
-
-interface Point {
-    date: string;
-    rate: number;
 }
 
 const RANGES = [
@@ -30,10 +26,9 @@ export default function RateTrend({ from, to }: RateTrendProps) {
         if (!from || !to) return;
         let cancelled = false;
         setLoading(true);
-        fetch(`/history?from=${from}&to=${to}&days=${days}`)
-            .then((r) => r.json())
-            .then((json) => {
-                if (!cancelled) setPoints(json.history ?? []);
+        fetchHistory(from, to, days)
+            .then((history) => {
+                if (!cancelled) setPoints(history);
             })
             .catch(() => {
                 if (!cancelled) setPoints([]);

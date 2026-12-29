@@ -5,7 +5,7 @@ A currency converter with live rates, historical trends and a watchlist of curre
 ## Features
 - **Live conversion**: instant, client-side conversion (no round-trip per keystroke) using rates fetched once on load.
 - **Searchable currency picker**: type-to-filter by code or name, each with a country flag.
-- **Rate trend**: 7 / 30 / 90-day chart with the change, high and low of the period, served by `/history`.
+- **Rate trend**: 7 / 30 / 90-day chart with the change, high and low of the period, read from frankfurter.dev (ECB data, key-less) by the browser.
 - **Watchlist**: the same amount in several currencies at once; tap one to make it the target.
 - **Light, paper UI**: a sky and hills header, plain white cards, fully responsive.
 - Selection (from / to / amount) persists in `localStorage`.
@@ -22,7 +22,7 @@ A currency converter with live rates, historical trends and a watchlist of curre
 - Flask: 3.1.0
 
 # Architecture
-- **Frontend**: a Vite/React SPA. All conversion happens client-side from a single `/rates` fetch.
+- **Frontend**: a Vite/React SPA. All conversion happens client-side from a single rates fetch (`/rates`, or the address in `VITE_RATES_URL`).
 - **Backend**: an API-only Flask app at [`backend/index.py`](backend/index.py) (`/rates`, `/convert`, `/history`, `/api`). It does **not** serve the SPA.
 - On **Vercel** ([`vercel.json`](vercel.json)) two builders run: `@vercel/static-build` (root [`package.json`](package.json) → builds the SPA to `frontend/dist`, served from the CDN) and `@vercel/python` (the Flask function). The API paths route to the function; everything else falls back to the SPA's `index.html`.
 
@@ -57,3 +57,10 @@ Push to the connected Git repo and Vercel builds from [`vercel.json`](vercel.jso
 2. Env vars **`API_URL`** = `https://api.freecurrencyapi.com` and **`API_KEY`** set for the Production environment (Settings → Environment Variables).
 
 > Because `vercel.json` declares an explicit `builds` array, the dashboard Framework Preset / Output Directory settings are ignored.
+
+## Deploy (Pertoma)
+Static files only, so the Flask app is not used there. Before deploying from GitHub:
+
+1. Protected call `rates` -> `https://api.freecurrencyapi.com/v1/latest`, key sent in the `apikey` URL parameter.
+2. Public build variable **`VITE_RATES_URL`** = `/_pertoma/api/rates`.
+3. Built folder: `frontend/dist`.

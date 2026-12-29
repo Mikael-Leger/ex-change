@@ -1,19 +1,10 @@
-import { useEffect, useState } from 'react';
-
 import Convert from './components/convert/convert';
 
 import './App.scss';
 
+const RATES_SOURCE = 'https://api.freecurrencyapi.com';
+
 function App() {
-    const [apiUrl, setApiUrl] = useState<string>();
-
-    useEffect(() => {
-        fetch('/api', { headers: { 'Content-Type': 'application/json' } })
-            .then(response => response.json())
-            .then(json => setApiUrl(json.api_url))
-            .catch(() => undefined);
-    }, []);
-
     return (
         <>
             <header className="topbar">
@@ -51,7 +42,7 @@ function App() {
                         <span>EX<span className="wordmark__dot">·</span>change</span>
                     </span>
                     <span className="foot__meta">
-                        {apiUrl && <>Rates via {prettyHost(apiUrl)} · History by the ECB · </>}
+                        Rates via {prettyHost(RATES_SOURCE)} · History by the ECB ·{' '}
                         Built by{' '}
                         <a href="https://github.com/Mikael-Leger" target="_blank" rel="noreferrer">
                             Mikael Léger
