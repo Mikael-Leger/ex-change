@@ -1,0 +1,32 @@
+name: Pertoma
+
+on:
+  push:
+    branches: ['main']
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: pertoma
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install
+        run: npm install
+      - name: Build
+        run: npm run build
+      - name: Send to Pertoma
+        run: |
+          (cd 'dist' && zip -qr "$RUNNER_TEMP/site.zip" . -x '.git/*')
+          token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://pertoma.com" | jq -r .value)
+          curl -sS --fail-with-body --retry 5 --retry-delay 10 -H "Authorization: Bearer $token" -F "file=@$RUNNER_TEMP/site.zip" 'https://pertoma.com/api/hosted/deploy?site=site_my8ikxzg1s351d'
